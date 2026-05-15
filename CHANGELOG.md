@@ -1,0 +1,62 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.4.0] - 2026-05-15
+
+Quality pass before the first public release. Same surface area, three pre-existing bugs in the classifier and decision extractor fixed.
+
+### Fixed
+- Decision extractor no longer captures `npm install` / `bun add` / `pip install` mentions in Monitor commands, task descriptions, and log streams as architectural decisions. The dependency detector now validates the captured token against a reject list (`output`, `progress`, `tsx`, `tests`, `dev`, `prod`, …) and rejects numeric-only tokens, very short bare words, and anything without alphabetic characters.
+- Classifier filters internal harness tools (`Monitor`, `ToolSearch`, `TaskStop`, `TaskOutput`, `TodoWrite`) and Bash/PowerShell summaries that carry their payloads. These are still persisted but at importance 1, so they fall out of "top observations" and never get injected as recovered context.
+- Bash/PowerShell exploration commands (`List …`, `Check …`, `Find …`, `git status`, `git log`, `git diff`, `git blame`, …) are now classified as `research` with low importance instead of dropping to `other`. PowerShell gets the same Bash heuristics it lacked before.
+- Decisions no longer duplicate across sessions. A unique index on `(project_path, title)` plus `INSERT OR IGNORE` makes re-extraction idempotent.
+- The decision extractor's "tool-prefixed noise" guard was extended to catch `Bash:` / `PowerShell:` / `Edit:` / `Edited ` / `Monitor:` / `ToolSearch:` / `TodoWrite` / `TaskStop:` / `TaskOutput:` summaries that previously slipped through when the classifier promoted them to type=decision via a stray keyword.
+
+### Added
+- `autoctxd cleanup-decisions [--dry-run]` — deletes generic-word noise (`Added npm dep: output`, …) and tool-prefixed leftovers from the pre-0.4 extractor, and collapses any cross-session duplicates that predate the unique index. Idempotent; safe to re-run.
+- Schema migration: cross-session duplicate decisions in legacy DBs are collapsed to the earliest row on open, then the unique index is enforced going forward.
+
+### Improved
+- On the author's real DB, this collapsed the architectural-decisions feed from 142 noisy rows to 4 actual decisions.
+
+## [0.3.0] - 2026-05-15
+
+First public release.
+
+### Added
+- **MCP server** with 7 tools (`recall_decisions`, `recall_unfinished`, `search_memory`, `get_project_history`, `check_intent`, `record_feedback`, `record_decision`) for active memory recall in Claude Code, Cursor, Windsurf, Cline, and Claude Desktop.
+- **Active Guard** — `check_intent` flags actions that contradict past decisions before they happen.
+- **Feedback loop** — `record_feedback` lets the system learn which memories are useful, irrelevant, or wrong per user.
+- **Pluggable embeddings** — TF-IDF (default, zero-install), MiniLM-L6-v2 via `@xenova/transformers` (opt-in), and Ollama for any local embedding model. Switch with `autoctxd embeddings switch`; cache is partitioned per provider.
+- **Local web dashboard** at `http://localhost:4589` — metric cards, activity timeline, decision feed, decision chains, pattern panel, hybrid search.
+- **Decision chains** — automatically detects sequences like `mysql → postgres → sqlite` across sessions.
+- **Token-savings metrics** — accumulated estimate of tokens injected vs. tokens that would otherwise be re-explained.
+- **One-command installer** for macOS, Linux (`install.sh`) and Windows (`install.ps1`) — bootstraps Bun if missing, clones the repo, installs deps, initializes the DB, registers the hooks in `settings.json` (non-destructive merge).
+- **Health-check doctor** (`autoctxd doctor`) — validates runtime, deps, DB schema, LanceDB, hook registration, data directory, and accumulated metrics.
+- **`.autoctxd-ignore`** — gitignore-style opt-out for sensitive projects (single `*` opts the whole project out).
+- **Cross-session pattern detection** — tool preferences, work-type focus, file hotspots, TDD vs. fix-first, peak coding hours (after 3+ sessions per project).
+- **Hybrid search** — semantic (vector) + full-text (FTS5) with project filter.
+- **Re-classification** — `autoctxd reclassify` re-runs the classifier on old observations after improvements.
+- **Export** — `autoctxd export ./my-app > context.md` for project memory as markdown.
+
+### Stack
+- Bun runtime
+- SQLite + FTS5 for structured storage and full-text search
+- LanceDB for vector storage (dim adapts to active provider)
+- Keyword + tool/file heuristics for classification (no LLM calls)
+
+### Privacy
+- No telemetry. No cloud. No network calls during operation.
+- Everything in `~/.claude/autoctxd/data/` — delete to wipe.
+- See [SECURITY.md](SECURITY.md) for the full threat model.
+
+### Testing
+- 75 tests, isolated temp DB (never touches real memory).
+- Cross-provider embeddings benchmark (`bun run benchmark:embeddings`).
+- Tests cover classifier, compressor, decision extractor, decision chains, ignore matcher, embedding providers, and end-to-end integration.
+
+[0.3.0]: https://github.com/autoctxd/autoctxd/releases/tag/v0.3.0

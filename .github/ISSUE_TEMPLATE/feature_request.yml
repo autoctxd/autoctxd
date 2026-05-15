@@ -1,0 +1,44 @@
+name: Feature request
+description: Suggest an idea or improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the use case or pain point — what are you trying to do that autoctxd doesn't help with today?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: A clear description of what you'd like to happen.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Any workarounds you've tried, or other approaches you'd like discussed.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Where would this live?
+      multiple: true
+      options:
+        - Hooks (PreToolUse / PostToolUse / Stop)
+        - MCP server
+        - CLI
+        - Dashboard
+        - Classifier / heuristics
+        - Embeddings
+        - Docs
+        - Other / not sure
+    validations:
+      required: false

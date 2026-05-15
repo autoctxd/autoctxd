@@ -1,0 +1,72 @@
+name: Bug report
+description: Something in autoctxd is broken or behaves unexpectedly.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file a bug. Please run `autoctxd doctor` and paste the output below — it covers most of what's needed.
+
+  - type: textarea
+    id: doctor
+    attributes:
+      label: '`autoctxd doctor` output'
+      description: Paste the full output of `bun run src/cli/index.ts doctor`.
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect to happen, and what happened instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction steps
+      description: Minimal steps to reproduce the issue.
+      placeholder: |
+        1. Run ...
+        2. Open ...
+        3. See error ...
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: OS
+      placeholder: 'macOS 14.5 / Ubuntu 22.04 / Windows 11'
+    validations:
+      required: true
+
+  - type: input
+    id: bun
+    attributes:
+      label: Bun version
+      placeholder: 'output of `bun --version`'
+    validations:
+      required: true
+
+  - type: input
+    id: editor
+    attributes:
+      label: Editor / client
+      placeholder: 'Claude Code 0.x / Cursor / Windsurf / Cline / Claude Desktop'
+    validations:
+      required: false
+
+  - type: textarea
+    id: debug-log
+    attributes:
+      label: Debug log (optional)
+      description: |
+        Re-run with `AUTOCTXD_DEBUG=1` and paste relevant lines from `data/debug.log`.
+        **Redact any project paths or content you don't want public.**
+      render: shell
+    validations:
+      required: false

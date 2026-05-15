@@ -1,0 +1,43 @@
+{
+  "name": "autoctxd",
+  "version": "0.4.0",
+  "description": "Persistent, local, zero-API memory for Claude Code.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "bun": ">=1.1.0"
+  },
+  "scripts": {
+    "ctx": "bun run src/cli/index.ts",
+    "test": "bun test",
+    "typecheck": "bunx tsc --noEmit",
+    "dashboard": "bun run src/cli/index.ts dashboard",
+    "doctor": "bun run src/cli/index.ts doctor",
+    "install-hooks": "bun run scripts/install-hooks.ts",
+    "uninstall-hooks": "bun run scripts/uninstall-hooks.ts",
+    "benchmark:embeddings": "bun run scripts/benchmark-embeddings.ts"
+  },
+  "bin": {
+    "autoctxd": "src/cli/index.ts"
+  },
+  "keywords": [
+    "claude",
+    "claude-code",
+    "memory",
+    "context",
+    "local-first",
+    "sqlite",
+    "lancedb",
+    "ai",
+    "coding-assistant",
+    "mcp",
+    "embeddings"
+  ],
+  "dependencies": {
+    "@lancedb/lancedb": "^0.27.2",
+    "@modelcontextprotocol/sdk": "^1.29.0"
+  },
+  "optionalDependencies": {
+    "@xenova/transformers": "^2.17.2"
+  }
+}
