@@ -1,0 +1,13 @@
+node_modules/
+data/
+dist/
+*.db
+*.db-journal
+*.log
+.DS_Store
+.vscode/
+.idea/
+.claude/settings.local.json
+.claude/launch.json
+.claude/worktrees/
+nul

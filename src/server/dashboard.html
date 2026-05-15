@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>autoctxd dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: -apple-system, "SF Pro Text", Inter, system-ui, sans-serif; }
+    .mono { font-family: "SF Mono", Menlo, Consolas, monospace; }
+    .scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    .type-pill { padding: 2px 8px; font-size: 11px; border-radius: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .3px; }
+    .type-bug_fix { background: #7f1d1d; color: #fecaca; }
+    .type-decision { background: #78350f; color: #fde68a; }
+    .type-new_feature { background: #14532d; color: #bbf7d0; }
+    .type-refactor { background: #1e3a8a; color: #bfdbfe; }
+    .type-test { background: #3f3f46; color: #e4e4e7; }
+    .type-config { background: #581c87; color: #e9d5ff; }
+    .type-blocked { background: #450a0a; color: #fca5a5; }
+    .type-deploy { background: #064e3b; color: #a7f3d0; }
+    .type-research { background: #155e75; color: #a5f3fc; }
+    .type-other { background: #27272a; color: #a1a1aa; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <div class="max-w-7xl mx-auto p-6">
+    <header class="flex items-center justify-between mb-6">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight">autoctxd</h1>
+        <p class="text-slate-400 text-sm">your Claude Code memory, local and yours</p>
+      </div>
+      <div class="flex gap-2">
+        <input id="search" type="text" placeholder="Search memory..."
+               class="bg-slate-900 border border-slate-700 rounded px-3 py-2 w-80 text-sm focus:outline-none focus:border-sky-500" />
+        <select id="projectFilter" class="bg-slate-900 border border-slate-700 rounded px-3 py-2 text-sm">
+          <option value="">All projects</option>
+        </select>
+      </div>
+    </header>
+
+    <section id="metrics" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3 mb-6"></section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div class="lg:col-span-2 space-y-5">
+        <div id="searchResults" class="hidden bg-slate-900 border border-slate-800 rounded-lg p-4">
+          <h2 class="font-semibold text-slate-200 mb-3">Search Results</h2>
+          <div id="searchList" class="space-y-2 max-h-96 overflow-auto scroll-thin"></div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+          <h2 class="font-semibold text-slate-200 mb-3">Activity Timeline</h2>
+          <div id="timeline" class="space-y-1 max-h-[420px] overflow-auto scroll-thin text-sm"></div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+          <h2 class="font-semibold text-slate-200 mb-3">Architectural Decisions</h2>
+          <div id="decisions" class="space-y-3 max-h-96 overflow-auto scroll-thin"></div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+          <h2 class="font-semibold text-slate-200 mb-3">Decision Chains</h2>
+          <div id="chains" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <div class="space-y-5">
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+          <h2 class="font-semibold text-slate-200 mb-3">Recent Sessions</h2>
+          <div id="sessions" class="space-y-2 max-h-80 overflow-auto scroll-thin text-sm"></div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+          <h2 class="font-semibold text-slate-200 mb-3">Observation Types</h2>
+          <div id="types" class="space-y-2"></div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+          <h2 class="font-semibold text-slate-200 mb-3">Patterns</h2>
+          <div id="patterns" class="space-y-2 text-sm max-h-72 overflow-auto scroll-thin"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let currentProject = "";
+
+async function api(path, params = {}) {
+  const qs = new URLSearchParams({ ...params });
+  if (currentProject) qs.set("project", currentProject);
+  const r = await fetch(`/api/${path}?${qs}`);
+  return r.json();
+}
+
+function metricCard(label, value, subtle = false) {
+  return `<div class="bg-slate-900 border border-slate-800 rounded-lg p-3">
+    <div class="text-xs text-slate-500 uppercase tracking-wider">${label}</div>
+    <div class="text-xl font-bold ${subtle ? "text-slate-300" : "text-sky-400"} mt-1 mono">${value}</div>
+  </div>`;
+}
+
+async function loadStats() {
+  const data = await api("stats");
+  const c = data.counts;
+  const m = data.metrics;
+  const hitRate = m.contextHitRate != null ? `${m.contextHitRate}%` : "—";
+  const avgTime = m.avgTimeToFirstEditSec != null ? `${m.avgTimeToFirstEditSec}s` : "—";
+  const avgExplore = m.avgExplorationBeforeEdit != null ? m.avgExplorationBeforeEdit : "—";
+  $("#metrics").innerHTML = [
+    metricCard("Sessions", c.sessions),
+    metricCard("Observations", c.observations),
+    metricCard("Decisions", c.decisions),
+    metricCard("Projects", c.projects),
+    metricCard("Context Hit Rate", hitRate),
+    metricCard("Avg Explore Calls", avgExplore, true),
+    metricCard("Avg Time to Edit", avgTime, true),
+    metricCard("Tokens Saved ≈", m.totalSaved.toLocaleString(), true),
+  ].join("");
+
+  $("#types").innerHTML = data.types.map(t => {
+    const pct = Math.round((t.count / Math.max(1, c.observations)) * 100);
+    return `<div>
+      <div class="flex justify-between text-xs mb-1">
+        <span class="type-pill type-${t.type}">${t.type}</span>
+        <span class="mono text-slate-400">${t.count} (${pct}%)</span>
+      </div>
+      <div class="h-1 bg-slate-800 rounded-full">
+        <div class="h-full bg-sky-500 rounded-full" style="width:${pct}%"></div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+async function loadSessions() {
+  const rows = await api("sessions", { limit: 30 });
+
+  const projects = new Set(rows.map(r => r.project_path).filter(Boolean));
+  const select = $("#projectFilter");
+  const existing = new Set(Array.from(select.options).map(o => o.value));
+  for (const p of projects) {
+    if (!existing.has(p)) {
+      const opt = document.createElement("option");
+      opt.value = p; opt.textContent = p.split(/[/\\]/).slice(-2).join("/");
+      select.appendChild(opt);
+    }
+  }
+
+  $("#sessions").innerHTML = rows.map(r => {
+    const status = r.ended_at ? "done" : "active";
+    const when = (r.started_at || "").replace("T", " ").slice(0, 16);
+    const project = (r.project_path || "?").split(/[/\\]/).slice(-1)[0];
+    return `<div class="border-b border-slate-800 py-2 hover:bg-slate-800/30">
+      <div class="flex justify-between">
+        <span class="mono text-xs text-slate-400">${r.session_id.slice(0, 10)}</span>
+        <span class="text-xs ${status === "active" ? "text-emerald-400" : "text-slate-500"}">${status}</span>
+      </div>
+      <div class="text-slate-300">${project}</div>
+      <div class="text-xs text-slate-500 mono flex justify-between">
+        <span>${when}</span>
+        <span>${r.total_observations || 0} obs</span>
+      </div>
+    </div>`;
+  }).join("") || `<div class="text-slate-500 text-sm">No sessions yet.</div>`;
+}
+
+async function loadDecisions() {
+  const rows = await api("decisions", { limit: 30 });
+  $("#decisions").innerHTML = rows.map(r => `
+    <div class="border-l-2 border-amber-500 pl-3">
+      <div class="flex items-center gap-2">
+        <span class="font-medium text-slate-200">${escape(r.title)}</span>
+        <span class="text-xs text-slate-500 mono">${(r.created_at || "").slice(0, 10)}</span>
+      </div>
+      <div class="text-sm text-slate-400">${escape(r.decision_text).slice(0, 220)}</div>
+      ${r.rationale ? `<div class="text-xs text-slate-500 mt-1"><b>Reason:</b> ${escape(r.rationale)}</div>` : ""}
+      ${r.alternatives ? `<div class="text-xs text-slate-500"><b>Rejected:</b> ${escape(r.alternatives)}</div>` : ""}
+    </div>
+  `).join("") || `<div class="text-slate-500 text-sm">No decisions captured yet.</div>`;
+}
+
+async function loadPatterns() {
+  const rows = await api("patterns");
+  $("#patterns").innerHTML = rows.map(r => `
+    <div class="border-b border-slate-800 pb-2">
+      <div class="text-xs text-slate-500 uppercase">${r.pattern_type.replace(/_/g, " ")}</div>
+      <div class="text-slate-300">${escape(r.description)}</div>
+      <div class="text-xs text-slate-500 mono">seen ${r.frequency}x</div>
+    </div>
+  `).join("") || `<div class="text-slate-500 text-sm">No patterns detected yet — they emerge after 3+ sessions.</div>`;
+}
+
+async function loadChains() {
+  const rows = await api("chains");
+  $("#chains").innerHTML = rows.map(r => {
+    const parts = r.description.split(" → ");
+    return `<div class="flex flex-wrap items-center gap-2 text-sm">
+      ${parts.map((p, i) => `
+        <span class="bg-slate-800 px-2 py-1 rounded mono text-sky-300">${escape(p)}</span>
+        ${i < parts.length - 1 ? `<span class="text-slate-500">→</span>` : ""}
+      `).join("")}
+    </div>`;
+  }).join("") || `<div class="text-slate-500 text-sm">No decision chains yet. They appear when you revisit the same area of the stack.</div>`;
+}
+
+async function loadTimeline() {
+  const rows = await api("timeline");
+  $("#timeline").innerHTML = rows.slice(0, 80).map(r => {
+    const t = (r.timestamp || "").slice(5, 16).replace("T", " ");
+    const stars = "●".repeat(Math.min(5, Math.ceil((r.importance_score || 0) / 2)));
+    return `<div class="flex gap-3 items-start py-1 border-b border-slate-900 hover:bg-slate-800/30 px-1">
+      <span class="mono text-xs text-slate-500 shrink-0 w-24">${t}</span>
+      <span class="type-pill type-${r.type} shrink-0">${r.type}</span>
+      <span class="text-amber-500 shrink-0 text-xs">${stars}</span>
+      <span class="text-slate-300 truncate">${escape(r.summary)}</span>
+    </div>`;
+  }).join("") || `<div class="text-slate-500 text-sm p-4">No activity yet.</div>`;
+}
+
+async function runSearch(q) {
+  if (!q || q.length < 2) {
+    $("#searchResults").classList.add("hidden");
+    return;
+  }
+  const results = await api("search", { q });
+  $("#searchResults").classList.remove("hidden");
+  $("#searchList").innerHTML = results.map(r => {
+    const icon = r.source === "vector" ? "~" : r.source === "fts_decisions" ? "!" : ">";
+    return `<div class="p-2 rounded hover:bg-slate-800 border-l-2 border-sky-500">
+      <div class="flex justify-between text-xs text-slate-500">
+        <span>${r.source} ${icon}</span>
+        <span class="mono">score ${r.score.toFixed(2)}</span>
+      </div>
+      <div class="text-slate-300">${escape(r.text).slice(0, 260)}</div>
+    </div>`;
+  }).join("") || `<div class="text-slate-500">No matches.</div>`;
+}
+
+function escape(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+let searchTimer;
+$("#search").addEventListener("input", e => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => runSearch(e.target.value), 200);
+});
+
+$("#projectFilter").addEventListener("change", e => {
+  currentProject = e.target.value;
+  reload();
+});
+
+async function reload() {
+  await Promise.all([
+    loadStats(),
+    loadSessions(),
+    loadDecisions(),
+    loadPatterns(),
+    loadChains(),
+    loadTimeline(),
+  ]);
+}
+reload();
+</script>
+</body>
+</html>
