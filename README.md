@@ -93,6 +93,14 @@ That's it — installs Bun if missing, clones the repo into `~/.claude/autoctxd`
 
 Verify with `autoctxd doctor`. Uninstall cleanly with `bun run scripts/uninstall-hooks.ts`.
 
+### From npm
+
+```bash
+npm install -g autoctxd
+```
+
+> Requires [Bun](https://bun.sh) on your PATH. If you don't have Bun, `autoctxd` will print install instructions on first run, or use the one-command installer above which handles Bun for you.
+
 ### Manual install
 
 If you prefer step-by-step, requires [Bun](https://bun.sh) and Claude Code:

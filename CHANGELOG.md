@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.2] - 2026-05-16
+
+### Fixed
+- `npm install -g autoctxd` now shows a helpful message when Bun is missing from PATH, instead of crashing with a cryptic error. The new Node.js wrapper in `bin/autoctxd.cjs` detects Bun availability and provides clear, platform-specific installation instructions for the user.
+
+## [0.4.1] - 2026-05-16
+
+### Added
+- `.npmignore` so the npm tarball ships only the runtime files (excludes `tests/`, dev scripts, models, docs assets, internal notes, build artifacts).
+- `repository`, `homepage`, `bugs`, and `preferGlobal` fields in `package.json` for npm discoverability.
+
+### Fixed
+- Typecheck cleanup in `src/db/vector/search.ts` (consistent `_distance` access via `as any`).
+- `tsconfig.json` types switched from the unmaintained `bun-types` package to the official `bun` types.
+
 ## [0.4.0] - 2026-05-15
 
 Quality pass before the first public release. Same surface area, three pre-existing bugs in the classifier and decision extractor fixed.
