@@ -1,6 +1,6 @@
 {
   "name": "autoctxd",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Persistent, local, zero-API memory for Claude Code.",
   "type": "module",
   "license": "MIT",
@@ -27,7 +27,7 @@
     "benchmark:embeddings": "bun run scripts/benchmark-embeddings.ts"
   },
   "bin": {
-    "autoctxd": "src/cli/index.ts"
+    "autoctxd": "bin/autoctxd.cjs"
   },
   "keywords": [
     "claude",
