@@ -1,0 +1,28 @@
+# Tests
+tests/
+**/*.test.ts
+
+# Dev scripts (mantener install-hooks.ts y uninstall-hooks.ts)
+scripts/demo*.ts
+scripts/seed-*.ts
+scripts/spike-*.ts
+scripts/benchmark-*.ts
+scripts/clean-observations.ts
+
+# Models - descargados on-demand por @xenova/transformers
+models/
+
+# Docs assets (README.md va al package, los assets no)
+docs/
+
+# Internal dev files
+FOLLOWUP.md
+RENAME_NOTES.md
+bun.lock
+bunfig.toml
+.github/
+.claude/
+
+# Build artifacts
+*.tsbuildinfo
+dist/

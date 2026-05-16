@@ -43,7 +43,7 @@ export async function hybridSearch(
       results.push({
         source: "vector",
         text: vr.text,
-        score: vr._distance !== undefined ? 1 / (1 + (vr as any)._distance) : 0.5,
+        score: (vr as any)._distance !== undefined ? 1 / (1 + (vr as any)._distance) : 0.5,
         metadata: {
           session_id: vr.session_id,
           project_path: vr.project_path,
