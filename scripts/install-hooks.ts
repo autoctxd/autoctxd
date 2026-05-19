@@ -16,7 +16,11 @@ const HOOK_MAPPING: Record<string, string> = {
 };
 
 function isClaudeCtxHookEntry(entry: any): boolean {
-  return JSON.stringify(entry).includes("autoctxd");
+  // Match both the current name ("autoctxd") and the legacy name
+  // ("claude-ctx") so re-running this script cleans up entries left over
+  // from the pre-rename install.
+  const s = JSON.stringify(entry);
+  return s.includes("autoctxd") || s.includes("claude-ctx");
 }
 
 function buildHookEntry(relativePath: string): any {
