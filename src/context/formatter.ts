@@ -20,7 +20,7 @@ export function formatContextBlock(data: ContextData): string {
 
   const branch = data.gitBranch ? ` | Branch: ${data.gitBranch}` : "";
   lines.push(`╔══════════════════════════════════════════╗`);
-  lines.push(`║  CLAUDE-CTX: SESSION CONTEXT              ║`);
+  lines.push(`║  AUTOCTXD: SESSION CONTEXT                ║`);
   lines.push(`║  Project: ${truncPath(data.projectPath, 28)}${branch} ║`);
   lines.push(`╚══════════════════════════════════════════╝`);
   lines.push("");

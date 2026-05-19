@@ -9,7 +9,10 @@ const CLAUDE_DIR = resolve(join(CTX_ROOT, ".."));
 const SETTINGS = join(CLAUDE_DIR, "settings.json");
 
 function isClaudeCtxHookEntry(entry: any): boolean {
-  return JSON.stringify(entry).includes("autoctxd");
+  // Match both the current name ("autoctxd") and the legacy name
+  // ("claude-ctx") so uninstall removes entries from older installs too.
+  const s = JSON.stringify(entry);
+  return s.includes("autoctxd") || s.includes("claude-ctx");
 }
 
 async function main() {
