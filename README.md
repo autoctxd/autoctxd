@@ -9,7 +9,9 @@
 [![MCP](https://img.shields.io/badge/MCP-7%20tools-purple)](#how-it-works)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-orange)](CONTRIBUTING.md)
 
+<!-- TODO: regrabar este GIF con branding autoctxd actualizado (el actual muestra "claude-ctx" del pre-rename)
 ![Active Guard Demo](docs/assets/active-guard-demo.gif)
+-->
 
 Every Claude Code session starts from scratch. You re-explain your project, re-state decisions you already made, re-describe what you were in the middle of. `autoctxd` fixes that — silently, locally, with zero API cost.
 
