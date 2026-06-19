@@ -8,7 +8,24 @@ All examples below assume the default install path `~/.claude/autoctxd`. If you 
 
 ## Claude Code
 
-Already configured by `install-hooks.ts`. Claude Code uses the hook lifecycle for passive injection. To also enable MCP mode (active queries), add to `~/.claude/settings.json`:
+Already configured by `install-hooks.ts`. Claude Code uses the hook lifecycle for passive injection. To also enable MCP mode (active queries), use `claude mcp add-json` — it writes to the right config file for you and avoids the most common setup mistake:
+
+```bash
+claude mcp add-json autoctxd '{"command":"bun","args":["run","~/.claude/autoctxd/src/mcp/server.ts"]}'
+```
+
+Restart Claude Code. Run `claude mcp list` and you should see `autoctxd · ✔ connected`. The 7 `autoctxd` tools are now available during reasoning.
+
+### Or by hand, if you prefer editing JSON
+
+Claude Code does **not** read MCP servers from `settings.json` — that's a frequent gotcha. The valid locations are:
+
+| Scope                                   | File                                    |
+| --------------------------------------- | --------------------------------------- |
+| Personal, current machine only          | `~/.claude.json`                        |
+| Shared with the team (committable)      | `.mcp.json` in the project root         |
+
+Add the same block to either file:
 
 ```json
 {
@@ -21,7 +38,7 @@ Already configured by `install-hooks.ts`. Claude Code uses the hook lifecycle fo
 }
 ```
 
-Restart Claude Code. You'll now see 7 new `autoctxd` tools Claude can call during reasoning.
+If Claude Code already has other servers configured, merge the `mcpServers` object — don't overwrite. Restart Claude Code after editing.
 
 ---
 

@@ -5,10 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## [0.4.4] - 2026-06-19
+
+### Fixed
+- Decision extractor no longer captures `npm install <word>` patterns embedded in descriptive sentences. The regex now requires the package-manager keyword to appear at the **start of a command segment** (after a tool prefix like `Bash:`/`Ran:`/`PowerShell:`, after a shell separator like `&&`/`||`/`;`/`|`, or after a string delimiter for JSON-wrapped tool payloads). Sentences like `"Esperar y verificar que el npm install termine bien"`, `"Check npm install state and log tail"`, or `"Check if npm install completed"` no longer create phantom decisions.
+- Real invocations still detected: `npm install @supabase/supabase-js` (bare), `Bash: bun add zod` (tool-prefixed), `cd web && npm install lodash` (chained), `PowerShell: {"command":"npm install ..."}` (JSON-wrapped).
+- Meta-tool payloads (`Monitor:`, `ToolSearch:`, `TaskStop:`, `TaskOutput:`, `TodoWrite`) are now skipped at the top of the dependency detector instead of being filtered downstream, eliminating an entire class of false positives.
+
+### Docs
+- **INTEGRATIONS.md (Claude Code):** corrected the long-standing instruction that told users to add `mcpServers` to `~/.claude/settings.json` — Claude Code never reads MCP servers from `settings.json`. The doc now recommends `claude mcp add-json` as the primary path and documents the two valid file locations (`~/.claude.json` for personal scope, `.mcp.json` at project root for shared/team scope) for users who prefer editing JSON directly.
 
 ### Internal
 - Temporarily removed legacy demo GIF from README pending re-recording with current branding (claude-ctx → autoctxd).
+- Expanded `PACKAGE_REJECT_LIST` with words observed leaking from Spanish/English descriptive sentences (`termine`, `termina`, `state`, `log`, `background`, `completed`, plus common stopwords `and`/`or`/`the`/`que`/`el`/`la`/`los`/`las`). Belt-and-suspenders backup to the new segment-based detection.
+- Added 8 regression tests in `tests/decision-extractor.test.ts` covering the 5 real-world trap phrases pulled from the author's DB plus 3 positive cases (bare, chained, JSON-wrapped).
 
 ## [0.4.3] - 2026-05-19
 

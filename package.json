@@ -1,6 +1,6 @@
 {
   "name": "autoctxd",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "Persistent, local, zero-API memory for Claude Code.",
   "type": "module",
   "license": "MIT",

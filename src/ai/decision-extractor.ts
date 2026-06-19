@@ -81,18 +81,50 @@ const PACKAGE_REJECT_LIST = new Set([
   "start", "all", "true", "false", "yes", "no", "latest", "beta", "alpha",
   "rc", "stable", "debug", "verbose", "help", "version", "init", "run",
   "fix", "lint", "format", "check", "watch", "serve", "clean",
+  // v0.4.4: words observed leaking from Spanish/English sentences that wrap
+  // the phrase "npm install" (e.g. "Check if npm install completed",
+  // "verificar que el npm install termine bien"). The segment-based detection
+  // below should catch these on its own; the reject list is belt-and-suspenders.
+  "termine", "termina", "state", "log", "background", "completed",
+  "and", "or", "the", "que", "el", "la", "los", "las",
 ]);
 
 function detectDependencyDecision(summary: string): { manager: string; pkg: string } | null {
-  const m = summary.match(/\b(npm|bun|pnpm|yarn|pip|cargo|go)\s+(?:install|add|i)\s+([@\w\-/\.]+)/i);
-  if (!m) return null;
-  const pkg = m[2];
+  // Skip obvious meta-tool payloads — these are watcher metadata, not real
+  // command invocations.
+  if (/^(Monitor:|ToolSearch:|TaskStop:|TaskOutput:|TodoWrite)/.test(summary)) {
+    return null;
+  }
 
-  // Skip common generic flags
-  if (/^(-|--)/.test(pkg)) return null;
-  if (!isLikelyPackageName(pkg)) return null;
+  // A real package-manager invocation appears at the START of a command
+  // segment. We split the summary on:
+  //   - tool prefixes (Bash:, Ran:, PowerShell:, shell:, cmd:)
+  //   - shell separators (&&, ||, ;, |, newline, $(  , backticks)
+  // and require that one resulting segment begins with `<manager> <verb>`.
+  // This rejects descriptive text like "Check npm install state and log tail"
+  // or "verificar que el npm install termine bien" because there "npm install"
+  // doesn't start a segment.
+  const segments = summary
+    .replace(/\b(?:Bash|Ran|PowerShell|shell|cmd):\s*/gi, "\n")
+    // Shell separators (`&&` `||` `;` `|`), command substitution (`` ` ``, `$(`),
+    // newlines, plus string delimiters (`"`, `'`) so the matcher reaches into
+    // JSON-wrapped tool args like `PowerShell: {"command":"npm install foo"}`.
+    .split(/&&|\|\||;|\||`|\$\(|\n|"|'/);
 
-  return { manager: m[1].toLowerCase(), pkg };
+  for (const raw of segments) {
+    const seg = raw.trim();
+    const m = seg.match(
+      /^(npm|bun|pnpm|yarn|pip|cargo|go)\s+(?:install|add|i)\s+([@\w\-/\.]+)/i
+    );
+    if (!m) continue;
+
+    const pkg = m[2];
+    if (/^(-|--)/.test(pkg)) continue;
+    if (!isLikelyPackageName(pkg)) continue;
+
+    return { manager: m[1].toLowerCase(), pkg };
+  }
+  return null;
 }
 
 function isLikelyPackageName(pkg: string): boolean {
